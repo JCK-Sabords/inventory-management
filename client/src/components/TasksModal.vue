@@ -64,7 +64,13 @@
             <div class="tasks-divider"></div>
 
             <!-- Tasks List -->
-            <div v-if="sortedTasks.length === 0" class="no-tasks">
+            <!-- Distinct from the empty state: an API failure must not look like "no tasks" -->
+            <div v-if="tasksError" class="tasks-error" role="alert">
+              <span>{{ tasksError }}</span>
+              <button class="tasks-retry-btn" @click="$emit('retry-tasks')">{{ t('tasks.retry') }}</button>
+            </div>
+
+            <div v-if="sortedTasks.length === 0 && !tasksError" class="no-tasks">
               {{ t('tasks.noTasks') }}
             </div>
 
@@ -132,9 +138,13 @@ export default {
     tasks: {
       type: Array,
       default: () => []
+    },
+    tasksError: {
+      type: String,
+      default: ''
     }
   },
-  emits: ['close', 'add-task', 'delete-task', 'toggle-task'],
+  emits: ['close', 'add-task', 'delete-task', 'toggle-task', 'retry-tasks'],
   setup(props, { emit }) {
     const { t, currentLocale } = useI18n()
     const newTask = ref({
@@ -245,6 +255,35 @@ export default {
 </script>
 
 <style scoped>
+.tasks-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  color: #b91c1c;
+  font-size: 0.875rem;
+}
+
+.tasks-retry-btn {
+  padding: 0.4rem 0.9rem;
+  background: white;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  color: #b91c1c;
+  font-weight: 600;
+  font-size: 0.813rem;
+  cursor: pointer;
+}
+
+.tasks-retry-btn:hover {
+  background: #fee2e2;
+}
+
 .modal-overlay {
   position: fixed;
   top: 0;

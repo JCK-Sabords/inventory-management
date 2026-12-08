@@ -1,9 +1,16 @@
 <template>
-  <div class="language-switcher">
+  <div
+    ref="menuRoot"
+    class="language-switcher"
+    @focusout="handleFocusOut"
+    @keydown.esc="handleEscape"
+  >
     <button
+      ref="triggerRef"
       class="language-button"
+      aria-haspopup="menu"
+      :aria-expanded="isDropdownOpen"
       @click="toggleDropdown"
-      @blur="handleBlur"
     >
       <svg
         width="20"
@@ -30,13 +37,16 @@
       </svg>
     </button>
 
-    <div v-if="isDropdownOpen" class="dropdown-menu">
+    <!-- mousedown.prevent keeps focus on the clicked item so focusout does not close the menu before the click fires (Safari/Firefox do not focus buttons on click) -->
+    <div v-if="isDropdownOpen" class="dropdown-menu" role="menu" @mousedown.prevent>
       <button
         v-for="locale in availableLocales"
         :key="locale"
         class="dropdown-item"
         :class="{ active: currentLocale === locale }"
-        @mousedown.prevent="selectLanguage(locale)"
+        role="menuitemradio"
+        :aria-checked="currentLocale === locale"
+        @click="selectLanguage(locale)"
       >
         <span class="language-name">{{ getLanguageName(locale) }}</span>
         <svg
@@ -61,6 +71,8 @@ import { useI18n } from '../composables/useI18n'
 const { currentLocale, setLocale, availableLocales, localeName } = useI18n()
 
 const isDropdownOpen = ref(false)
+const menuRoot = ref(null)
+const triggerRef = ref(null)
 
 const languageNames = {
   en: 'English',
@@ -75,11 +87,18 @@ const toggleDropdown = () => {
   isDropdownOpen.value = !isDropdownOpen.value
 }
 
-const handleBlur = () => {
-  // Delay to allow mousedown events on dropdown items to fire first
-  setTimeout(() => {
+// Close only when focus leaves the whole switcher (trigger + items)
+const handleFocusOut = (event) => {
+  if (!menuRoot.value?.contains(event.relatedTarget)) {
     isDropdownOpen.value = false
-  }, 200)
+  }
+}
+
+const handleEscape = () => {
+  if (!isDropdownOpen.value) return
+  isDropdownOpen.value = false
+  // Give focus back to the trigger so keyboard users do not lose their place
+  triggerRef.value?.focus()
 }
 
 const selectLanguage = (locale) => {

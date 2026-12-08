@@ -20,6 +20,9 @@ export default {
     empty: 'この予算内で補充が必要なアイテムはありません。',
     placeOrder: '発注する',
     placing: '発注中...',
+    confirmMessage: '{count} 件(合計 {total})を発注しますか?',
+    confirm: '発注を確定',
+    cancel: 'キャンセル',
     totalCost: '合計金額',
     remaining: '残り予算',
     orderPlaced: '注文 {id} を送信しました。納品予定: {date} ({days} 日)。',
@@ -339,7 +342,9 @@ export default {
     priority: '優先度',
     dueDate: '期限',
     addTask: 'タスクを追加',
-    noTasks: 'タスクがありません。上記からタスクを追加してください！'
+    noTasks: 'タスクがありません。上記からタスクを追加してください！',
+    loadFailed: 'タスクの読み込みに失敗しました。',
+    retry: '再試行'
   },
 
   // Language

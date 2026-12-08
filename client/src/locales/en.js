@@ -20,6 +20,9 @@ export default {
     empty: 'No restock needed within this budget.',
     placeOrder: 'Place Order',
     placing: 'Placing order...',
+    confirmMessage: 'Place an order for {count} items totalling {total}?',
+    confirm: 'Confirm order',
+    cancel: 'Cancel',
     totalCost: 'Total cost',
     remaining: 'Remaining budget',
     orderPlaced: 'Order {id} submitted. Expected delivery: {date} ({days} days).',
@@ -339,7 +342,9 @@ export default {
     priority: 'Priority',
     dueDate: 'Due Date',
     addTask: 'Add Task',
-    noTasks: 'No tasks yet. Add your first task above!'
+    noTasks: 'No tasks yet. Add your first task above!',
+    loadFailed: 'Failed to load tasks.',
+    retry: 'Retry'
   },
 
   // Language

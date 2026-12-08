@@ -45,10 +45,24 @@
         <button
           class="place-order-button"
           :disabled="items.length === 0 || submitting || loading"
-          @click="placeOrder"
+          @click="requestConfirmation"
         >
           {{ submitting ? t('restocking.placing') : t('restocking.placeOrder') }}
         </button>
+      </div>
+
+      <div v-if="confirming" class="confirm-panel" role="alertdialog" aria-labelledby="restock-confirm-text">
+        <p id="restock-confirm-text">
+          {{ t('restocking.confirmMessage', { count: items.length, total: currencySymbol + formatMoney(totalCost) }) }}
+        </p>
+        <div class="confirm-actions">
+          <button class="confirm-cancel" :disabled="submitting" @click="confirming = false">
+            {{ t('restocking.cancel') }}
+          </button>
+          <button class="place-order-button" :disabled="submitting" @click="placeOrder">
+            {{ submitting ? t('restocking.placing') : t('restocking.confirm') }}
+          </button>
+        </div>
       </div>
 
       <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
@@ -110,6 +124,7 @@ export default {
     const submitting = ref(false)
     const error = ref('')
     const message = ref('')
+    const confirming = ref(false)
 
     let debounceTimer = null
 
@@ -131,6 +146,12 @@ export default {
         remainingBudget.value = data.remaining_budget
       } catch (err) {
         error.value = t('restocking.loadFailed')
+        // Clear the list so a failed reload never leaves stale recommendations
+        // (and totals) on screen that the user could still order from
+        items.value = []
+        totalCost.value = 0
+        remainingBudget.value = budget.value
+        confirming.value = false
         console.error('Failed to load restock recommendations:', err)
       } finally {
         loading.value = false
@@ -139,12 +160,22 @@ export default {
 
     // Reload recommendations when the slider moves, debounced to avoid one request per pixel
     watch(budget, () => {
+      // The items the user was asked to confirm are about to change
+      confirming.value = false
       clearTimeout(debounceTimer)
       debounceTimer = setTimeout(loadRecommendations, DEBOUNCE_MS)
     })
 
+    // Step 1: the order button only opens the confirmation panel
+    const requestConfirmation = () => {
+      if (items.value.length === 0 || submitting.value || loading.value) return
+      confirming.value = true
+    }
+
+    // Step 2: the actual submission, triggered from the confirmation panel
     const placeOrder = async () => {
       if (items.value.length === 0 || submitting.value) return
+      confirming.value = false
       submitting.value = true
       error.value = ''
       message.value = ''
@@ -188,6 +219,8 @@ export default {
       submitting,
       error,
       message,
+      confirming,
+      requestConfirmation,
       formatNumber,
       formatMoney,
       placeOrder
@@ -257,6 +290,34 @@ export default {
 .place-order-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.confirm-panel {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+  font-size: 0.9rem;
+  color: #92400e;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.confirm-cancel {
+  padding: 0.6rem 1.25rem;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  cursor: pointer;
 }
 
 .message {

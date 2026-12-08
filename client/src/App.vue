@@ -36,7 +36,7 @@
         />
       </div>
     </header>
-    <FilterBar />
+    <FilterBar v-if="visibleFilters.length > 0" :visible-filters="visibleFilters" />
     <main class="main-content">
       <router-view />
     </main>
@@ -49,6 +49,8 @@
     <TasksModal
       :is-open="showTasks"
       :tasks="tasks"
+      :tasks-error="tasksError"
+      @retry-tasks="loadTasks"
       @close="showTasks = false"
       @add-task="addTask"
       @delete-task="deleteTask"
@@ -59,6 +61,7 @@
 
 <script>
 import { ref, onMounted, computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from './api'
 import { useAuth } from './composables/useAuth'
 import { useI18n } from './composables/useI18n'
@@ -83,6 +86,13 @@ export default {
     const showProfileDetails = ref(false)
     const showTasks = ref(false)
     const apiTasks = ref([])
+    const tasksError = ref('')
+    const route = useRoute()
+
+    // Each route declares (meta.filters) which filters it actually applies;
+    // routes without the meta keep the full bar
+    const ALL_FILTERS = ['period', 'location', 'category', 'status']
+    const visibleFilters = computed(() => route.meta?.filters ?? ALL_FILTERS)
 
     // Merge mock tasks from currentUser with API tasks
     const tasks = computed(() => {
@@ -90,9 +100,12 @@ export default {
     })
 
     const loadTasks = async () => {
+      tasksError.value = ''
       try {
         apiTasks.value = await api.getTasks()
       } catch (err) {
+        // Surface the failure instead of silently showing an empty list
+        tasksError.value = t('tasks.loadFailed')
         console.error('Failed to load tasks:', err)
       }
     }
@@ -156,6 +169,9 @@ export default {
       showProfileDetails,
       showTasks,
       tasks,
+      tasksError,
+      loadTasks,
+      visibleFilters,
       addTask,
       deleteTask,
       toggleTask

@@ -49,10 +49,12 @@ def apply_filters(items: list, warehouse: Optional[str] = None, category: Option
     return filtered
 
 # CORS middleware
+# Restricted to the local frontend. Wildcard origins combined with credentials let any
+# web page read and write the API while it runs. No cookies are used, so credentials stay off.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -353,8 +355,10 @@ def delete_task(task_id: str):
 class CreatePurchaseOrderRequest(BaseModel):  # request body for POST /api/purchase-orders
     backlog_item_id: str
     supplier_name: str = Field(min_length=1)
-    quantity: int = Field(gt=0)
-    unit_cost: float = Field(ge=0)
+    # Upper bounds and allow_inf_nan=False reject values such as inf or NaN, which would
+    # otherwise produce infinite totals and crash the restock budget computation.
+    quantity: int = Field(gt=0, le=1_000_000)
+    unit_cost: float = Field(ge=0, le=1_000_000_000, allow_inf_nan=False)
     expected_delivery_date: date
     notes: Optional[str] = None
 
@@ -461,11 +465,12 @@ class RestockRecommendations(BaseModel):
 
 class RestockOrderItem(BaseModel):
     sku: str
-    quantity: int = Field(gt=0)
-    unit_cost: float = Field(ge=0)
+    # Same bounds as purchase orders: no inf/NaN, no unbounded values.
+    quantity: int = Field(gt=0, le=1_000_000)
+    unit_cost: float = Field(ge=0, le=1_000_000_000, allow_inf_nan=False)
 
 class CreateRestockOrderRequest(BaseModel):
-    items: List[RestockOrderItem] = Field(min_length=1)
+    items: List[RestockOrderItem] = Field(min_length=1, max_length=200)
 
 class RestockOrder(BaseModel):
     id: str
@@ -479,7 +484,7 @@ class RestockOrder(BaseModel):
 restock_orders: List[dict] = []
 
 @app.get("/api/restock/recommendations", response_model=RestockRecommendations)
-def get_restock_recommendations(budget: float = Query(default=0, ge=0)):
+def get_restock_recommendations(budget: float = Query(default=0, ge=0, le=1_000_000_000, allow_inf_nan=False)):
     """Recommend items to restock within a budget, prioritising the largest shortfall vs forecast"""
     index = build_sku_index()
     # Quantities already ordered (submitted restock orders) count as incoming stock
@@ -560,4 +565,5 @@ def create_restock_order(request: CreateRestockOrderRequest):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8001)
+    # Bound to localhost only: the API has no authentication, so it must not be reachable from the LAN.
+    uvicorn.run(app, host="127.0.0.1", port=8001)
