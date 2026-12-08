@@ -1,9 +1,16 @@
 <template>
-  <div class="profile-menu">
+  <div
+    ref="menuRoot"
+    class="profile-menu"
+    @focusout="handleFocusOut"
+    @keydown.esc="handleEscape"
+  >
     <button
+      ref="triggerRef"
       class="profile-button"
+      aria-haspopup="menu"
+      :aria-expanded="isDropdownOpen"
       @click="toggleDropdown"
-      @blur="handleBlur"
     >
       <div class="avatar">
         {{ getInitials(currentUser.name) }}
@@ -21,7 +28,8 @@
       </svg>
     </button>
 
-    <div v-if="isDropdownOpen" class="dropdown-menu">
+    <!-- mousedown.prevent keeps focus on the clicked item so focusout does not close the menu before the click fires (Safari/Firefox do not focus buttons on click) -->
+    <div v-if="isDropdownOpen" class="dropdown-menu" role="menu" @mousedown.prevent>
       <div class="dropdown-header">
         <div class="avatar-large">
           {{ getInitials(currentUser.name) }}
@@ -36,7 +44,8 @@
 
       <button
         class="dropdown-item"
-        @mousedown.prevent="showProfileDetails"
+        role="menuitem"
+        @click="showProfileDetails"
       >
         <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
           <path d="M9 9C10.6569 9 12 7.65685 12 6C12 4.34315 10.6569 3 9 3C7.34315 3 6 4.34315 6 6C6 7.65685 7.34315 9 9 9Z" stroke="currentColor" stroke-width="1.5"/>
@@ -47,7 +56,8 @@
 
       <button
         class="dropdown-item"
-        @mousedown.prevent="showTasks"
+        role="menuitem"
+        @click="showTasks"
       >
         <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
           <path d="M15 3H3C2.44772 3 2 3.44772 2 4V14C2 14.5523 2.44772 15 3 15H15C15.5523 15 16 14.5523 16 14V4C16 3.44772 15.5523 3 15 3Z" stroke="currentColor" stroke-width="1.5"/>
@@ -61,7 +71,8 @@
 
       <button
         class="dropdown-item logout"
-        @mousedown.prevent="handleLogout"
+        role="menuitem"
+        @click="handleLogout"
       >
         <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
           <path d="M7 15H4C3.44772 15 3 14.5523 3 14V4C3 3.44772 3.44772 3 4 3H7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
@@ -82,6 +93,8 @@ const { currentUser, logout, getInitials } = useAuth()
 const { t } = useI18n()
 
 const isDropdownOpen = ref(false)
+const menuRoot = ref(null)
+const triggerRef = ref(null)
 const emit = defineEmits(['show-profile-details', 'show-tasks'])
 
 const pendingTaskCount = computed(() => {
@@ -92,11 +105,19 @@ const toggleDropdown = () => {
   isDropdownOpen.value = !isDropdownOpen.value
 }
 
-const handleBlur = () => {
-  // Delay to allow mousedown events on dropdown items to fire first
-  setTimeout(() => {
+// Close only when focus leaves the whole menu (trigger + items), so Tab
+// between the trigger and the items keeps it open
+const handleFocusOut = (event) => {
+  if (!menuRoot.value?.contains(event.relatedTarget)) {
     isDropdownOpen.value = false
-  }, 200)
+  }
+}
+
+const handleEscape = () => {
+  if (!isDropdownOpen.value) return
+  isDropdownOpen.value = false
+  // Give focus back to the trigger so keyboard users do not lose their place
+  triggerRef.value?.focus()
 }
 
 const showProfileDetails = () => {

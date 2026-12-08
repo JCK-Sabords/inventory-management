@@ -67,11 +67,31 @@
               <div class="form-grid">
                 <div class="form-row">
                   <label for="po-quantity">Quantity</label>
-                  <input id="po-quantity" v-model.number="form.quantity" type="number" min="1" step="1" required />
+                  <input
+                    id="po-quantity"
+                    v-model.number="form.quantity"
+                    type="number"
+                    min="1"
+                    step="1"
+                    required
+                    :aria-invalid="!!fieldErrors.quantity"
+                    :aria-describedby="fieldErrors.quantity ? 'po-quantity-error' : undefined"
+                  />
+                  <div v-if="fieldErrors.quantity" id="po-quantity-error" class="field-error" role="alert">{{ fieldErrors.quantity }}</div>
                 </div>
                 <div class="form-row">
                   <label for="po-cost">Unit cost (USD)</label>
-                  <input id="po-cost" v-model.number="form.unit_cost" type="number" min="0" step="0.01" required />
+                  <input
+                    id="po-cost"
+                    v-model.number="form.unit_cost"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    required
+                    :aria-invalid="!!fieldErrors.unit_cost"
+                    :aria-describedby="fieldErrors.unit_cost ? 'po-cost-error' : undefined"
+                  />
+                  <div v-if="fieldErrors.unit_cost" id="po-cost-error" class="field-error" role="alert">{{ fieldErrors.unit_cost }}</div>
                 </div>
               </div>
 
@@ -147,6 +167,7 @@ const purchaseOrder = ref(null)
 const loading = ref(false)
 const submitting = ref(false)
 const error = ref('')
+const fieldErrors = ref({ quantity: '', unit_cost: '' })
 
 const loadPurchaseOrder = async () => {
   if (!props.backlogItem) return
@@ -170,6 +191,7 @@ watch(
   () => {
     if (!props.isOpen || !props.backlogItem) return
     error.value = ''
+    fieldErrors.value = { quantity: '', unit_cost: '' }
     if (props.mode === 'view') {
       loadPurchaseOrder()
     } else {
@@ -181,7 +203,22 @@ watch(
 
 const submit = async () => {
   if (submitting.value) return
-  if (!form.value.supplier_name || form.value.quantity < 1 || form.value.unit_cost < 0) {
+  // The footer button sits outside the <form>, so native HTML validation never
+  // runs: validate here. v-model.number yields '' for an empty input, and
+  // ('' < 0) is false, so emptiness must be checked explicitly.
+  const quantity = form.value.quantity
+  const unitCost = form.value.unit_cost
+  fieldErrors.value = {
+    quantity: typeof quantity === 'number' && Number.isFinite(quantity) && quantity >= 1
+      ? '' : 'Quantity must be at least 1.',
+    unit_cost: typeof unitCost === 'number' && Number.isFinite(unitCost) && unitCost >= 0
+      ? '' : 'Unit cost is required and cannot be negative.'
+  }
+  if (fieldErrors.value.quantity || fieldErrors.value.unit_cost) {
+    error.value = ''
+    return
+  }
+  if (!form.value.supplier_name) {
     error.value = 'Please fill in the supplier, a quantity of at least 1 and a valid unit cost.'
     return
   }
@@ -368,6 +405,15 @@ const formatMoney = (value) => {
 .form-row textarea:focus {
   outline: 2px solid #94a3b8;
   outline-offset: 1px;
+}
+
+.field-error {
+  font-size: 0.813rem;
+  color: #dc2626;
+}
+
+.form-row input[aria-invalid='true'] {
+  border-color: #dc2626;
 }
 
 .state-text {

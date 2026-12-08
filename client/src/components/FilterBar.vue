@@ -2,9 +2,9 @@
   <div class="filters-bar">
     <div class="filters-container">
       <div class="filters-grid">
-        <div class="filter-group">
-          <label>{{ t('filters.timePeriod') }}</label>
-          <select v-model="selectedPeriod" class="filter-select">
+        <div v-if="isVisible('period')" class="filter-group">
+          <label :for="`${uid}-period`">{{ t('filters.timePeriod') }}</label>
+          <select :id="`${uid}-period`" v-model="selectedPeriod" class="filter-select">
             <option value="all">{{ t('filters.allMonths') }}</option>
             <option value="2025-01">{{ t('months.january') }}</option>
             <option value="2025-02">{{ t('months.february') }}</option>
@@ -21,9 +21,9 @@
           </select>
         </div>
 
-        <div class="filter-group">
-          <label>{{ t('filters.location') }}</label>
-          <select v-model="selectedLocation" class="filter-select">
+        <div v-if="isVisible('location')" class="filter-group">
+          <label :for="`${uid}-location`">{{ t('filters.location') }}</label>
+          <select :id="`${uid}-location`" v-model="selectedLocation" class="filter-select">
             <option value="all">{{ t('filters.all') }}</option>
             <option value="San Francisco">{{ t('warehouses.sanFrancisco') }}</option>
             <option value="London">{{ t('warehouses.london') }}</option>
@@ -31,9 +31,9 @@
           </select>
         </div>
 
-        <div class="filter-group">
-          <label>{{ t('filters.category') }}</label>
-          <select v-model="selectedCategory" class="filter-select">
+        <div v-if="isVisible('category')" class="filter-group">
+          <label :for="`${uid}-category`">{{ t('filters.category') }}</label>
+          <select :id="`${uid}-category`" v-model="selectedCategory" class="filter-select">
             <option value="all">{{ t('filters.all') }}</option>
             <option value="circuit boards">{{ t('categories.circuitBoards') }}</option>
             <option value="sensors">{{ t('categories.sensors') }}</option>
@@ -43,9 +43,9 @@
           </select>
         </div>
 
-        <div class="filter-group">
-          <label>{{ t('filters.orderStatus') }}</label>
-          <select v-model="selectedStatus" class="filter-select">
+        <div v-if="isVisible('status')" class="filter-group">
+          <label :for="`${uid}-status`">{{ t('filters.orderStatus') }}</label>
+          <select :id="`${uid}-status`" v-model="selectedStatus" class="filter-select">
             <option value="all">{{ t('filters.all') }}</option>
             <option value="delivered">{{ t('status.delivered') }}</option>
             <option value="shipped">{{ t('status.shipped') }}</option>
@@ -73,9 +73,22 @@
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
 
+// Module-level counter so ids stay unique if the bar is mounted several times
+let nextBarId = 0
+
 export default {
   name: 'FilterBar',
-  setup() {
+  props: {
+    // Which filters this page supports: 'period' | 'location' | 'category' | 'status'
+    visibleFilters: {
+      type: Array,
+      default: () => ['period', 'location', 'category', 'status']
+    }
+  },
+  setup(props) {
+    const uid = `filter-bar-${nextBarId++}`
+    const isVisible = (name) => props.visibleFilters.includes(name)
+
     const {
       selectedPeriod,
       selectedLocation,
@@ -89,6 +102,8 @@ export default {
 
     return {
       t,
+      uid,
+      isVisible,
       selectedPeriod,
       selectedLocation,
       selectedCategory,

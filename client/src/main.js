@@ -12,13 +12,16 @@ import Restocking from './views/Restocking.vue'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
+    // meta.filters lists the filters each page really applies (FilterBar hides the others)
     { path: '/', component: Dashboard },
-    { path: '/inventory', component: Inventory },
+    // Inventory has no time dimension and no order status
+    { path: '/inventory', component: Inventory, meta: { filters: ['location', 'category'] } },
     { path: '/orders', component: Orders },
-    { path: '/demand', component: Demand },
-    { path: '/restocking', component: Restocking },
-    { path: '/spending', component: Spending },
-    { path: '/reports', component: Reports }
+    { path: '/demand', component: Demand, meta: { filters: ['location', 'category'] } },
+    // Restocking and Reports do not read the shared filters
+    { path: '/restocking', component: Restocking, meta: { filters: [] } },
+    { path: '/spending', component: Spending, meta: { filters: ['period'] } },
+    { path: '/reports', component: Reports, meta: { filters: [] } }
   ]
 })
 
